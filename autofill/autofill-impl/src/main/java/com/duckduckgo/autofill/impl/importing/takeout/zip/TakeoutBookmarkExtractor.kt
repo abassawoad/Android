@@ -23,10 +23,12 @@ import com.duckduckgo.autofill.impl.importing.takeout.zip.ZipEntryContentReader.
 import com.duckduckgo.common.utils.DispatcherProvider
 import com.duckduckgo.di.scopes.AppScope
 import com.squareup.anvil.annotations.ContributesBinding
+import java.io.ByteArrayInputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import javax.inject.Inject
 import kotlinx.coroutines.withContext
+import logcat.LogPriority.VERBOSE
 import logcat.LogPriority.WARN
 import logcat.logcat
 
@@ -42,11 +44,18 @@ interface TakeoutBookmarkExtractor {
     }
 
     /**
-     * Extracts the bookmark HTML content from the provided Google Takeout ZIP file URI.
-     * @param fileUri The URI of the Google Takeout ZIP file containing the bookmarks.
+     * Extracts bookmarks from a Google Takeout ZIP file stored on disk.
+     * @param takeoutZipUri The URI of the Google Takeout ZIP file containing the bookmarks.
      * @return ExtractionResult containing either the bookmark HTML content or an error.
      */
-    suspend fun extractBookmarksHtml(fileUri: Uri): ExtractionResult
+    suspend fun extractBookmarksFromFile(takeoutZipUri: Uri): ExtractionResult
+
+    /**
+     * Extracts bookmarks from Google Takeout ZIP data already loaded in memory.
+     * @param takeoutZipData The ZIP file data as a byte array.
+     * @return ExtractionResult containing either the bookmark HTML content or an error.
+     */
+    suspend fun extractBookmarksInMemory(takeoutZipData: ByteArray): ExtractionResult
 }
 
 @ContributesBinding(AppScope::class)
@@ -56,19 +65,19 @@ class TakeoutZipBookmarkExtractor @Inject constructor(
     private val zipEntryContentReader: ZipEntryContentReader,
 ) : TakeoutBookmarkExtractor {
 
-    override suspend fun extractBookmarksHtml(fileUri: Uri): ExtractionResult {
+    override suspend fun extractBookmarksFromFile(takeoutZipUri: Uri): ExtractionResult {
         return withContext(dispatchers.io()) {
             runCatching {
-                context.contentResolver.openInputStream(fileUri)?.use { inputStream ->
+                context.contentResolver.openInputStream(takeoutZipUri)?.use { inputStream ->
                     ZipInputStream(inputStream).use { zipInputStream ->
-                        processZipEntries(zipInputStream)
+                        extractFromZipStream(zipInputStream)
                     }
-                } ?: ExtractionResult.Error(Exception("Unable to open file: $fileUri"))
+                } ?: ExtractionResult.Error(Exception("Unable to open file: $takeoutZipUri"))
             }.getOrElse { ExtractionResult.Error(Exception(it)) }
         }
     }
 
-    private fun processZipEntries(zipInputStream: ZipInputStream): ExtractionResult {
+    private fun extractFromZipStream(zipInputStream: ZipInputStream): ExtractionResult {
         var entry = zipInputStream.nextEntry
 
         if (entry == null) {
@@ -95,6 +104,22 @@ class TakeoutZipBookmarkExtractor @Inject constructor(
 
     private fun isBookmarkEntry(entry: ZipEntry): Boolean {
         return !entry.isDirectory && entry.name.endsWith(EXPECTED_BOOKMARKS_FILENAME, ignoreCase = true)
+    }
+
+    override suspend fun extractBookmarksInMemory(takeoutZipData: ByteArray): ExtractionResult {
+        return withContext(dispatchers.io()) {
+            try {
+                ByteArrayInputStream(takeoutZipData).use { byteStream ->
+                    ZipInputStream(byteStream).use { zipInputStream ->
+                        extractFromZipStream(zipInputStream).also {
+                            logcat(VERBOSE) { "Extracted bookmarks from in-memory ZIP data: $it" }
+                        }
+                    }
+                }
+            } catch (exception: Exception) {
+                ExtractionResult.Error(exception)
+            }
+        }
     }
 
     companion object {

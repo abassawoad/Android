@@ -1,0 +1,114 @@
+package com.duckduckgo.autofill.impl.importing.takeout.webflow
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.cash.turbine.test
+import com.duckduckgo.autofill.impl.importing.takeout.webflow.ImportGoogleBookmarksWebFlowViewModel.Command
+import com.duckduckgo.autofill.impl.importing.takeout.webflow.ImportGoogleBookmarksWebFlowViewModel.ViewState.NavigatingBack
+import com.duckduckgo.autofill.impl.importing.takeout.webflow.ImportGoogleBookmarksWebFlowViewModel.ViewState.ShowWebPage
+import com.duckduckgo.autofill.impl.importing.takeout.webflow.ImportGoogleBookmarksWebFlowViewModel.ViewState.UserCancelledImportFlow
+import com.duckduckgo.autofill.impl.importing.takeout.zip.TakeoutZipDownloader
+import com.duckduckgo.common.test.CoroutineTestRule
+import kotlinx.coroutines.test.runTest
+import okio.IOException
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.mockito.kotlin.any
+import org.mockito.kotlin.doAnswer
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
+
+@RunWith(AndroidJUnit4::class)
+class ImportGoogleBookmarksWebFlowViewModelTest {
+
+    @get:Rule
+    val coroutineTestRule: CoroutineTestRule = CoroutineTestRule()
+
+    private val mockTakeoutZipDownloader: TakeoutZipDownloader = mock()
+
+    private val testee = ImportGoogleBookmarksWebFlowViewModel(
+        dispatchers = coroutineTestRule.testDispatcherProvider,
+        reauthenticationHandler = mock(),
+        autofillFeature = mock(),
+        bookmarkExtractor = mock(),
+        takeoutBookmarkImporter = mock(),
+        takeoutZipDownloader = mockTakeoutZipDownloader,
+        bookmarkImportConfigStore = mock(),
+    )
+
+    @Test
+    fun whenFirstPageLoadingThenShowWebPageState() = runTest {
+        testee.firstPageLoading()
+        assertEquals(ShowWebPage, testee.viewState.value)
+    }
+
+    @Test
+    fun whenBackButtonPressedAndCannotGoBackThenUserCancelledState() = runTest {
+        testee.onBackButtonPressed(canGoBack = false)
+        assertTrue(testee.viewState.value is UserCancelledImportFlow)
+    }
+
+    @Test
+    fun whenBackButtonPressedAndCanGoBackThenNavigatingBackState() = runTest {
+        testee.onBackButtonPressed(canGoBack = true)
+        assertEquals(NavigatingBack, testee.viewState.value)
+    }
+
+    @Test
+    fun whenDownloadDetectedWithValidZipThenProcessDownloadedZipCommandEmitted() = runTest {
+        configureZipDownloadSuccessful()
+
+        testee.commands.test {
+            triggerDownloadDetectedWithTakeoutZip()
+            awaitItem() as Command.ProcessDownloadedZipData
+        }
+    }
+
+    @Test
+    fun whenDownloadDetectedWithValidZipButFailsToDownloadThenExitFlowAsFailureCommandEmitted() = runTest {
+        configureZipDownloadFailure()
+
+        testee.commands.test {
+            triggerDownloadDetectedWithTakeoutZip()
+            awaitItem() as Command.ExitFlowAsFailure
+        }
+    }
+
+    @Test
+    fun whenDownloadDetectedWithInvalidTypeThenExitFlowAsFailureCommandEmitted() = runTest {
+        testee.commands.test {
+            triggerDownloadDetectedButNotATakeoutZip()
+            awaitItem() as Command.ExitFlowAsFailure
+        }
+    }
+
+    private fun triggerDownloadDetectedWithTakeoutZip() {
+        testee.onDownloadDetected(
+            url = "https://example.com/valid-file.zip",
+            userAgent = "Mozilla/5.0",
+            contentDisposition = null,
+            mimeType = "application/zip",
+        )
+    }
+
+    private fun triggerDownloadDetectedButNotATakeoutZip() {
+        testee.onDownloadDetected(
+            url = "https://example.com/image.jpg",
+            userAgent = "Mozilla/5.0",
+            contentDisposition = null,
+            mimeType = "image/jpeg",
+        )
+    }
+
+    private suspend fun configureZipDownloadSuccessful() {
+        whenever(mockTakeoutZipDownloader.downloadZip(any(), any())).thenReturn(byteArrayOf(1, 2, 3))
+    }
+
+    private suspend fun configureZipDownloadFailure() {
+        doAnswer {
+            throw IOException("Download failed")
+        }.whenever(mockTakeoutZipDownloader).downloadZip(any(), any())
+    }
+}
