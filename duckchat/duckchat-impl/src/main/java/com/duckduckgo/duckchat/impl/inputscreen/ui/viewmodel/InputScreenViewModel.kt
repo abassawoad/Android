@@ -39,6 +39,7 @@ import com.duckduckgo.common.utils.DispatcherProvider
 import com.duckduckgo.common.utils.SingleLiveEvent
 import com.duckduckgo.common.utils.extensions.toBinaryString
 import com.duckduckgo.duckchat.api.DuckChat
+import com.duckduckgo.duckchat.impl.inputscreen.autocomplete.OmnibarPosition
 import com.duckduckgo.duckchat.impl.inputscreen.ui.command.Command
 import com.duckduckgo.duckchat.impl.inputscreen.ui.command.Command.EditWithSelectedQuery
 import com.duckduckgo.duckchat.impl.inputscreen.ui.command.Command.SwitchToTab
@@ -138,6 +139,7 @@ class InputScreenViewModel @AssistedInject constructor(
             showChatLogo = true,
             showSearchLogo = true,
             newLineButtonVisible = false,
+            scrollSeparatorVisible = false,
         ),
     )
     val visibilityState: StateFlow<InputScreenVisibilityState> = _visibilityState.asStateFlow()
@@ -218,6 +220,12 @@ class InputScreenViewModel @AssistedInject constructor(
     private val _inputFieldCommand = Channel<InputFieldCommand>(capacity = Channel.CONFLATED)
     val inputFieldCommand: Flow<InputFieldCommand> = _inputFieldCommand.receiveAsFlow()
 
+    private val omnibarPosition = MutableStateFlow(OmnibarPosition.TOP)
+    private val canScrollUpAutocomplete = MutableStateFlow(false)
+    private val canScrollUpNtp = MutableStateFlow(false)
+    private val canScrollDownAutocomplete = MutableStateFlow(false)
+    private val canScrollDownNtp = MutableStateFlow(false)
+
     init {
         combine(voiceServiceAvailable, voiceInputAllowed) { serviceAvailable, inputAllowed ->
             serviceAvailable && inputAllowed
@@ -259,6 +267,26 @@ class InputScreenViewModel @AssistedInject constructor(
                 it.copy(showSearchLogo = shouldShowSearchLogo)
             }
         }.launchIn(viewModelScope)
+
+        omnibarPosition.flatMapLatest {
+            if (it == OmnibarPosition.TOP) {
+                combine(canScrollUpAutocomplete, canScrollUpNtp) { canScrollUpAutocomplete, canScrollUpNtp ->
+                    canScrollUpAutocomplete || canScrollUpNtp
+                }
+            } else {
+                combine(canScrollDownAutocomplete, canScrollDownNtp) { canScrollDownAutocomplete, canScrollDownNtp ->
+                    canScrollDownAutocomplete || canScrollDownNtp
+                }
+            }
+        }.onEach { scrollSeparatorVisible ->
+            _visibilityState.update {
+                it.copy(scrollSeparatorVisible = scrollSeparatorVisible)
+            }
+        }.launchIn(viewModelScope)
+    }
+
+    fun setOmnibarPosition(omnibarPosition: OmnibarPosition) {
+        this.omnibarPosition.value = omnibarPosition
     }
 
     fun onActivityResume() {
@@ -573,6 +601,22 @@ class InputScreenViewModel @AssistedInject constructor(
         this <= 40 -> "medium"
         this <= 100 -> "long"
         else -> "very_long"
+    }
+
+    fun canScrollUpAutocomplete(canScrollUp: Boolean) {
+        canScrollUpAutocomplete.value = canScrollUp
+    }
+
+    fun canScrollUpNtp(canScrollUp: Boolean) {
+        canScrollUpNtp.value = canScrollUp
+    }
+
+    fun canScrollDownAutocomplete(canScrollDown: Boolean) {
+        canScrollDownAutocomplete.value = canScrollDown
+    }
+
+    fun canScrollDownNtp(canScrollDown: Boolean) {
+        canScrollDownNtp.value = canScrollDown
     }
 
     class InputScreenViewModelProviderFactory(

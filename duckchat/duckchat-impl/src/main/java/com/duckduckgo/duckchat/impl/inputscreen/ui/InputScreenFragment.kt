@@ -18,10 +18,15 @@ package com.duckduckgo.duckchat.impl.inputscreen.ui
 
 import android.animation.ValueAnimator
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
 import androidx.activity.OnBackPressedCallback
+import androidx.core.content.ContextCompat
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.lifecycle.ViewModelProvider
@@ -41,6 +46,7 @@ import com.duckduckgo.duckchat.api.inputscreen.InputScreenActivityResultCodes
 import com.duckduckgo.duckchat.api.inputscreen.InputScreenActivityResultParams
 import com.duckduckgo.duckchat.impl.R
 import com.duckduckgo.duckchat.impl.databinding.FragmentInputScreenBinding
+import com.duckduckgo.duckchat.impl.inputscreen.autocomplete.OmnibarPosition
 import com.duckduckgo.duckchat.impl.inputscreen.ui.command.Command
 import com.duckduckgo.duckchat.impl.inputscreen.ui.command.Command.AnimateLogoToProgress
 import com.duckduckgo.duckchat.impl.inputscreen.ui.command.Command.EditWithSelectedQuery
@@ -71,6 +77,7 @@ import com.duckduckgo.voice.api.VoiceSearchLauncher.Source.BROWSER
 import javax.inject.Inject
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import com.duckduckgo.mobile.android.R as CommonR
 
 @InjectWith(FragmentScope::class)
 class InputScreenFragment : DuckDuckGoFragment(R.layout.fragment_input_screen) {
@@ -100,6 +107,7 @@ class InputScreenFragment : DuckDuckGoFragment(R.layout.fragment_input_screen) {
     private val binding: FragmentInputScreenBinding by viewBinding()
 
     private lateinit var inputModeWidget: InputModeWidget
+    private lateinit var contentSeparator: View
 
     private val pageChangeCallback = object : OnPageChangeCallback() {
         override fun onPageSelected(position: Int) {
@@ -121,6 +129,16 @@ class InputScreenFragment : DuckDuckGoFragment(R.layout.fragment_input_screen) {
     private lateinit var pagerAdapter: InputScreenPagerAdapter
     private var logoAnimator: ValueAnimator? = null
 
+    override fun onAttach(context: Context) {
+        super.onAttach(context)
+        val omnibarPosition = if (requireActivity().intent.getActivityParams(InputScreenActivityParams::class.java)?.isTopOmnibar != false) {
+            OmnibarPosition.TOP
+        } else {
+            OmnibarPosition.BOTTOM
+        }
+        viewModel.setOmnibarPosition(omnibarPosition)
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
@@ -132,10 +150,22 @@ class InputScreenFragment : DuckDuckGoFragment(R.layout.fragment_input_screen) {
         }
         val isTopOmnibar = params?.isTopOmnibar ?: true
 
+        val separatorHeightPx = resources.getDimensionPixelSize(R.dimen.contentSeparatorHeight)
+        contentSeparator = View(context).apply {
+            setBackgroundColor(ContextCompat.getColor(requireContext(), CommonR.color.red50))
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                separatorHeightPx,
+                if (isTopOmnibar) Gravity.BOTTOM else Gravity.TOP
+            )
+        }
+
         if (isTopOmnibar) {
             binding.inputModeWidgetContainerTop.addView(inputModeWidget)
+            binding.inputModeWidgetContainerTop.addView(contentSeparator)
         } else {
             binding.inputModeWidgetContainerBottom.addView(inputModeWidget)
+            binding.inputModeWidgetContainerBottom.addView(contentSeparator)
         }
 
         configureViewPager()
@@ -212,6 +242,7 @@ class InputScreenFragment : DuckDuckGoFragment(R.layout.fragment_input_screen) {
             binding.ddgLogo.progress = if (isSearchMode) 0f else 1f
 
             binding.actionNewLine.isVisible = it.newLineButtonVisible
+            contentSeparator.isVisible = it.scrollSeparatorVisible
         }.launchIn(lifecycleScope)
     }
 

@@ -26,6 +26,8 @@ import androidx.core.view.isVisible
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import androidx.recyclerview.widget.RecyclerView.OnScrollListener
 import com.duckduckgo.anvil.annotations.InjectWith
 import com.duckduckgo.browser.api.autocomplete.AutoComplete.AutoCompleteSuggestion
 import com.duckduckgo.browser.api.ui.BrowserScreens.PrivateSearchScreenNoParams
@@ -115,6 +117,10 @@ class SearchTabFragment : DuckDuckGoFragment(R.layout.fragment_search_tab) {
 
     private fun configureNewTabPage() {
         // TODO: fix favorites click source to "focused state" instead of "new tab page"
+        binding.newTabContainerScrollView.setOnScrollChangeListener { v, _, _, _, _ ->
+            viewModel.canScrollUpNtp(canScrollUp = v.canScrollVertically(-1))
+            viewModel.canScrollDownNtp(canScrollDown = v.canScrollVertically(1))
+        }
         lifecycleScope.launch {
             newTabPagePlugins.getPlugins().firstOrNull()?.let { plugin ->
                 val newTabPageView = plugin.getView(requireContext(), showLogo = false) { hasContent ->
@@ -127,6 +133,18 @@ class SearchTabFragment : DuckDuckGoFragment(R.layout.fragment_search_tab) {
     }
 
     private fun configureAutoComplete() {
+        binding.autoCompleteSuggestionsList.addOnScrollListener(
+            object : OnScrollListener() {
+                override fun onScrolled(
+                    recyclerView: RecyclerView,
+                    dx: Int,
+                    dy: Int
+                ) {
+                    viewModel.canScrollUpAutocomplete(recyclerView.canScrollVertically(-1))
+                    viewModel.canScrollDownAutocomplete(recyclerView.canScrollVertically(1))
+                }
+            },
+        )
         val context = context ?: return
         binding.autoCompleteSuggestionsList.layoutManager = LinearLayoutManager(context)
         if (omnibarPosition == OmnibarPosition.TOP) {
