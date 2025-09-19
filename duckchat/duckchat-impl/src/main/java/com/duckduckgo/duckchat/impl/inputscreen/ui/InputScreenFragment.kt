@@ -21,6 +21,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -78,6 +79,10 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import com.duckduckgo.mobile.android.R as CommonR
+
+// todo lp favorites with bottom bar are not clipped correctly with keyboard pushed up, probably missing a coordinator behavior to push content up or something along these lines
+// todo lp there are two separators for favorites on NTP (unfocused), one on top one on the bottom
+// todo lp when input screen initially opened with favorites overflowing, the separator is not shown, scroll interaction needs to happen
 
 @InjectWith(FragmentScope::class)
 class InputScreenFragment : DuckDuckGoFragment(R.layout.fragment_input_screen) {
@@ -152,7 +157,9 @@ class InputScreenFragment : DuckDuckGoFragment(R.layout.fragment_input_screen) {
 
         val separatorHeightPx = resources.getDimensionPixelSize(R.dimen.contentSeparatorHeight)
         contentSeparator = View(context).apply {
-            setBackgroundColor(ContextCompat.getColor(requireContext(), CommonR.color.red50))
+            val typedValue = TypedValue()
+            requireContext().theme.resolveAttribute(CommonR.attr.daxColorShadowTertiary, typedValue, true)
+            setBackgroundColor(typedValue.data)
             layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 separatorHeightPx,
