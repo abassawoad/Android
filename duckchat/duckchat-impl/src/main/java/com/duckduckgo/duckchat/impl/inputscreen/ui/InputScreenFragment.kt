@@ -80,7 +80,6 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import com.duckduckgo.mobile.android.R as CommonR
 
-// todo lp favorites with bottom bar are not clipped correctly with keyboard pushed up, probably missing a coordinator behavior to push content up or something along these lines
 // todo lp there are two separators for favorites on NTP (unfocused), one on top one on the bottom
 // todo lp when input screen initially opened with favorites overflowing, the separator is not shown, scroll interaction needs to happen
 

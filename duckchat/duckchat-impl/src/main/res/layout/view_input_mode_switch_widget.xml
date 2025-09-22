@@ -6,7 +6,7 @@
         android:id="@+id/backgroundLayer"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:background="@drawable/input_mode_widget_background_gradient"
+        android:background="?attr/daxColorBackground"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
