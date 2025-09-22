@@ -81,7 +81,7 @@ import kotlinx.coroutines.flow.onEach
 import com.duckduckgo.mobile.android.R as CommonR
 
 // todo lp there are two separators for favorites on NTP (unfocused), one on top one on the bottom
-// todo lp when input screen initially opened with favorites overflowing, the separator is not shown, scroll interaction needs to happen
+// todo lp separator shadow looks to have different thickness in certain situations? lighting?
 
 @InjectWith(FragmentScope::class)
 class InputScreenFragment : DuckDuckGoFragment(R.layout.fragment_input_screen) {

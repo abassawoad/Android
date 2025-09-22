@@ -117,9 +117,15 @@ class SearchTabFragment : DuckDuckGoFragment(R.layout.fragment_search_tab) {
 
     private fun configureNewTabPage() {
         // TODO: fix favorites click source to "focused state" instead of "new tab page"
-        binding.newTabContainerScrollView.setOnScrollChangeListener { v, _, _, _, _ ->
+        fun canScrollNtp(v: View) {
             viewModel.canScrollUpNtp(canScrollUp = v.canScrollVertically(-1))
             viewModel.canScrollDownNtp(canScrollDown = v.canScrollVertically(1))
+        }
+        binding.newTabContainerScrollView.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+            canScrollNtp(v)
+        }
+        binding.newTabContainerScrollView.setOnScrollChangeListener { v, _, _, _, _ ->
+            canScrollNtp(v)
         }
         lifecycleScope.launch {
             newTabPagePlugins.getPlugins().firstOrNull()?.let { plugin ->
@@ -133,6 +139,13 @@ class SearchTabFragment : DuckDuckGoFragment(R.layout.fragment_search_tab) {
     }
 
     private fun configureAutoComplete() {
+        fun canScrollAutocomplete(v: View) {
+            viewModel.canScrollUpAutocomplete(v.canScrollVertically(-1))
+            viewModel.canScrollDownAutocomplete(v.canScrollVertically(1))
+        }
+        binding.autoCompleteSuggestionsList.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+            canScrollAutocomplete(v)
+        }
         binding.autoCompleteSuggestionsList.addOnScrollListener(
             object : OnScrollListener() {
                 override fun onScrolled(
@@ -140,8 +153,7 @@ class SearchTabFragment : DuckDuckGoFragment(R.layout.fragment_search_tab) {
                     dx: Int,
                     dy: Int
                 ) {
-                    viewModel.canScrollUpAutocomplete(recyclerView.canScrollVertically(-1))
-                    viewModel.canScrollDownAutocomplete(recyclerView.canScrollVertically(1))
+                    canScrollAutocomplete(recyclerView)
                 }
             },
         )

@@ -268,14 +268,20 @@ class InputScreenViewModel @AssistedInject constructor(
             }
         }.launchIn(viewModelScope)
 
-        omnibarPosition.flatMapLatest {
-            if (it == OmnibarPosition.TOP) {
-                combine(canScrollUpAutocomplete, canScrollUpNtp) { canScrollUpAutocomplete, canScrollUpNtp ->
-                    canScrollUpAutocomplete || canScrollUpNtp
+        combine(omnibarPosition, shouldShowAutoComplete) { omnibarPosition, shouldShowAutoComplete ->
+            omnibarPosition to shouldShowAutoComplete
+        }.flatMapLatest { (omnibarPosition, shouldShowAutoComplete) ->
+            if (omnibarPosition == OmnibarPosition.TOP) {
+                if (shouldShowAutoComplete) {
+                    canScrollUpAutocomplete
+                } else {
+                    canScrollUpNtp
                 }
             } else {
-                combine(canScrollDownAutocomplete, canScrollDownNtp) { canScrollDownAutocomplete, canScrollDownNtp ->
-                    canScrollDownAutocomplete || canScrollDownNtp
+                if (shouldShowAutoComplete) {
+                    canScrollDownAutocomplete
+                } else {
+                    canScrollDownNtp
                 }
             }
         }.onEach { scrollSeparatorVisible ->
