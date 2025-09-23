@@ -265,7 +265,7 @@ class InputScreenFragment : DuckDuckGoFragment(R.layout.fragment_input_screen) {
             is SubmitChat -> submitChatQuery(command.query)
             is ShowKeyboard -> showKeyboard(inputModeWidget.inputField)
             is HideKeyboard -> hideKeyboard(inputModeWidget.inputField)
-            is SetInputModeWidgetScrollPosition -> binding.inputModeWidget.setScrollPosition(command.position, command.offset)
+            is SetInputModeWidgetScrollPosition -> inputModeWidget.setScrollPosition(command.position, command.offset)
             is SetLogoProgress -> setLogoProgress(command.targetProgress)
             is AnimateLogoToProgress -> animateLogoToProgress(command.targetProgress)
         }
