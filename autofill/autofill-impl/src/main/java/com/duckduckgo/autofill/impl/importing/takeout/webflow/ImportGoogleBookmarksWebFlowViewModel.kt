@@ -16,6 +16,7 @@
 
 package com.duckduckgo.autofill.impl.importing.takeout.webflow
 
+import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.duckduckgo.anvil.annotations.ContributesViewModel
@@ -24,6 +25,8 @@ import com.duckduckgo.autofill.api.domain.app.LoginCredentials
 import com.duckduckgo.autofill.api.domain.app.LoginTriggerType
 import com.duckduckgo.autofill.impl.importing.takeout.processor.TakeoutBookmarkImporter
 import com.duckduckgo.autofill.impl.importing.takeout.store.BookmarkImportConfigStore
+import com.duckduckgo.autofill.impl.importing.takeout.webflow.ImportGoogleBookmarksWebFlowViewModel.ViewState.HideWebPage
+import com.duckduckgo.autofill.impl.importing.takeout.webflow.ImportGoogleBookmarksWebFlowViewModel.ViewState.ShowWebPage
 import com.duckduckgo.autofill.impl.importing.takeout.zip.TakeoutBookmarkExtractor
 import com.duckduckgo.autofill.impl.importing.takeout.zip.TakeoutBookmarkExtractor.ExtractionResult
 import com.duckduckgo.autofill.impl.importing.takeout.zip.TakeoutZipDownloader
@@ -179,7 +182,7 @@ class ImportGoogleBookmarksWebFlowViewModel @Inject constructor(
     }
 
     fun firstPageLoading() {
-        _viewState.value = ViewState.ShowWebPage
+        _viewState.value = ShowWebPage
     }
 
     suspend fun getReauthData(originalUrl: String): ReAuthenticationDetails? {
@@ -246,6 +249,15 @@ class ImportGoogleBookmarksWebFlowViewModel @Inject constructor(
         reauthenticationHandler.storeForReauthentication(currentUrl, credentials.password)
     }
 
+    fun onPageStarted(url: String?) {
+        val host = url?.toUri()?.host ?: return
+        _viewState.value = if (host.contains("takeout.google.com", ignoreCase = true)) {
+            HideWebPage
+        } else {
+            ShowWebPage
+        }
+    }
+
     sealed interface Command {
         data class InjectCredentialsFromReauth(val url: String? = null, val username: String = "", val password: String?) : Command
         data class PromptUserToSelectFromStoredCredentials(
@@ -272,6 +284,7 @@ class ImportGoogleBookmarksWebFlowViewModel @Inject constructor(
     sealed interface ViewState {
         data object Initializing : ViewState
         data object ShowWebPage : ViewState
+        data object HideWebPage : ViewState
         data class LoadingWebPage(val url: String) : ViewState
         data class UserCancelledImportFlow(val stage: String) : ViewState
         data class UserFinishedCannotImport(val reason: UserCannotImportReason) : ViewState
