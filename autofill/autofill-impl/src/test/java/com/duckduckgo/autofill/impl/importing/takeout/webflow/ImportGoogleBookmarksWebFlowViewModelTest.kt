@@ -37,6 +37,7 @@ class ImportGoogleBookmarksWebFlowViewModelTest {
         takeoutBookmarkImporter = mock(),
         takeoutZipDownloader = mockTakeoutZipDownloader,
         bookmarkImportConfigStore = mock(),
+        takeoutWebMessageParser = mock(),
     )
 
     @Test
