@@ -61,57 +61,14 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/inputModeWidgetContainerTop" />
 
-    <com.google.android.material.floatingactionbutton.FloatingActionButton
-        android:id="@+id/actionSend"
-        style="@style/Widget.DuckDuckGo.FloatingActionButton.Circular"
+    <com.duckduckgo.duckchat.impl.inputscreen.ui.view.InputScreenButtons
+        android:id="@+id/inputScreenButtons"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginEnd="@dimen/keyline_3"
         android:layout_marginBottom="@dimen/keyline_3"
-        android:importantForAccessibility="no"
-        android:visibility="gone"
-        app:backgroundTint="?attr/daxColorButtonPrimaryContainer"
-        app:fabSize="mini"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:rippleColor="?attr/daxColorRipple"
-        app:srcCompat="@drawable/ic_find_search_24"
-        app:tint="?attr/daxColorWhite" />
-
-    <com.google.android.material.floatingactionbutton.FloatingActionButton
-        android:id="@+id/actionNewLine"
-        style="@style/Widget.DuckDuckGo.FloatingActionButton.Circular"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginEnd="@dimen/keyline_1"
-        android:layout_marginBottom="@dimen/keyline_3"
-        android:importantForAccessibility="no"
-        android:visibility="visible"
-        app:backgroundTint="?attr/daxColorWindow"
-        app:fabSize="mini"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toStartOf="@id/actionSend"
-        app:layout_goneMarginEnd="@dimen/keyline_3"
-        app:rippleColor="?attr/daxColorRipple"
-        app:srcCompat="@drawable/ic_return_24"
-        app:tint="?attr/daxColorPrimaryIcon" />
-
-    <com.google.android.material.floatingactionbutton.FloatingActionButton
-        android:id="@+id/actionVoice"
-        style="@style/Widget.DuckDuckGo.FloatingActionButton.Circular"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginEnd="@dimen/keyline_1"
-        android:layout_marginBottom="@dimen/keyline_3"
-        android:importantForAccessibility="no"
-        android:visibility="gone"
-        app:backgroundTint="?attr/daxColorWindow"
-        app:fabSize="mini"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toStartOf="@id/actionNewLine"
-        app:rippleColor="?attr/daxColorRipple"
-        app:srcCompat="@drawable/ic_microphone_24"
-        app:tint="?attr/daxColorPrimaryIcon" />
+        app:layout_constraintEnd_toEndOf="parent" />
 
     <FrameLayout
         android:id="@+id/inputModeWidgetContainerBottom"

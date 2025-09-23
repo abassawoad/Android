@@ -194,17 +194,9 @@ class InputScreenFragment : DuckDuckGoFragment(R.layout.fragment_input_screen) {
             },
         )
 
-        binding.actionSend.setOnClickListener {
-            // todo remove round-tripping through the input mode widget - actions should go directly to the view model
-            inputModeWidget.submitMessage()
-            viewModel.onSendButtonClicked()
-        }
+        configureInputScreenButtons()
         inputModeWidget.inputField.post {
             showKeyboard(inputModeWidget.inputField)
-        }
-        binding.actionNewLine.setOnClickListener {
-            inputModeWidget.printNewLine()
-            pixel.fire(DuckChatPixelName.DUCK_CHAT_EXPERIMENTAL_OMNIBAR_FLOATING_RETURN_PRESSED)
         }
 
         viewModel.fireShownPixel()
@@ -230,7 +222,7 @@ class InputScreenFragment : DuckDuckGoFragment(R.layout.fragment_input_screen) {
                 SEARCH -> com.duckduckgo.mobile.android.R.drawable.ic_find_search_24
                 SEND -> com.duckduckgo.mobile.android.R.drawable.ic_arrow_right_24
             }
-            binding.actionSend.setImageResource(iconResource)
+            binding.inputScreenButtons.setSendButtonIcon(iconResource)
         }.launchIn(lifecycleScope)
 
         viewModel.inputFieldState.onEach { inputBoxState ->
@@ -247,7 +239,7 @@ class InputScreenFragment : DuckDuckGoFragment(R.layout.fragment_input_screen) {
 
             binding.ddgLogo.progress = if (isSearchMode) 0f else 1f
 
-            binding.actionNewLine.isVisible = it.newLineButtonVisible
+            binding.inputScreenButtons.setNewLineButtonVisible(it.newLineButtonVisible)
             contentSeparator.isVisible = it.scrollSeparatorVisible
         }.launchIn(lifecycleScope)
     }
@@ -308,7 +300,7 @@ class InputScreenFragment : DuckDuckGoFragment(R.layout.fragment_input_screen) {
             }
         }
         onSubmitMessageAvailable = { isAvailable ->
-            binding.actionSend.isVisible = isAvailable
+            binding.inputScreenButtons.setSendButtonVisible(isAvailable)
         }
         onVoiceInputAllowed = { isAllowed ->
             viewModel.onVoiceInputAllowedChange(isAllowed)
@@ -340,9 +332,6 @@ class InputScreenFragment : DuckDuckGoFragment(R.layout.fragment_input_screen) {
     }
 
     private fun configureVoice() {
-        binding.actionVoice.setOnClickListener {
-            voiceSearchLauncher.launch(requireActivity())
-        }
         voiceSearchLauncher.registerResultsCallback(this, requireActivity(), BROWSER) {
             when (it) {
                 is VoiceRecognitionSuccess -> {
@@ -355,8 +344,23 @@ class InputScreenFragment : DuckDuckGoFragment(R.layout.fragment_input_screen) {
             }
         }
         viewModel.visibilityState.onEach {
-            binding.actionVoice.isInvisible = !it.voiceInputButtonVisible
+            binding.inputScreenButtons.setVoiceButtonVisible(it.voiceInputButtonVisible)
         }.launchIn(lifecycleScope)
+    }
+
+    private fun configureInputScreenButtons() {
+        binding.inputScreenButtons.onSendClick = {
+            // todo remove round-tripping through the input mode widget - actions should go directly to the view model
+            inputModeWidget.submitMessage()
+            viewModel.onSendButtonClicked()
+        }
+        binding.inputScreenButtons.onNewLineClick = {
+            inputModeWidget.printNewLine()
+            pixel.fire(DuckChatPixelName.DUCK_CHAT_EXPERIMENTAL_OMNIBAR_FLOATING_RETURN_PRESSED)
+        }
+        binding.inputScreenButtons.onVoiceClick = {
+            voiceSearchLauncher.launch(requireActivity())
+        }
     }
 
     private fun configureLogoAnimation() = with(binding.ddgLogo) {
