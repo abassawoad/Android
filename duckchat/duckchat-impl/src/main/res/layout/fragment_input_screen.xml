@@ -61,8 +61,8 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/inputModeWidgetContainerTop" />
 
-    <com.duckduckgo.duckchat.impl.inputscreen.ui.view.InputScreenButtons
-        android:id="@+id/inputScreenButtons"
+    <FrameLayout
+        android:id="@+id/inputScreenButtonsContainer"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginEnd="@dimen/keyline_3"

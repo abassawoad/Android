@@ -35,6 +35,7 @@ import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
+import android.widget.FrameLayout
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
@@ -66,6 +67,7 @@ class InputModeWidget @JvmOverloads constructor(
     private val inputModeWidgetBack: View
     private val inputModeSwitch: TabLayout
     private val inputModeWidgetCard: MaterialCardView
+    private val inputScreenButtonsContainer: FrameLayout
 
     var onBack: (() -> Unit)? = null
     var onSearchSent: ((String) -> Unit)? = null
@@ -115,6 +117,7 @@ class InputModeWidget @JvmOverloads constructor(
         inputModeWidgetBack = findViewById(R.id.InputModeWidgetBack)
         inputModeSwitch = findViewById(R.id.inputModeSwitch)
         inputModeWidgetCard = findViewById(R.id.inputModeWidgetCard)
+        inputScreenButtonsContainer = findViewById(R.id.inputScreenButtonsContainer)
 
         configureClickListeners()
         configureInputBehavior()
@@ -333,6 +336,10 @@ class InputModeWidget @JvmOverloads constructor(
 
     fun selectAllText() {
         inputField.selectAll()
+    }
+
+    fun setInputScreenButtons(inputScreenButtons: InputScreenButtons) {
+        inputScreenButtonsContainer.addView(inputScreenButtons)
     }
 
     private fun CharSequence.getTextToSubmit(): CharSequence? {

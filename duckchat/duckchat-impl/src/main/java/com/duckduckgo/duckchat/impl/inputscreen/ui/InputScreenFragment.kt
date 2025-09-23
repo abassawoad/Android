@@ -64,6 +64,7 @@ import com.duckduckgo.duckchat.impl.inputscreen.ui.state.SubmitButtonIcon.SEARCH
 import com.duckduckgo.duckchat.impl.inputscreen.ui.state.SubmitButtonIcon.SEND
 import com.duckduckgo.duckchat.impl.inputscreen.ui.tabs.InputScreenPagerAdapter
 import com.duckduckgo.duckchat.impl.inputscreen.ui.view.InputModeWidget
+import com.duckduckgo.duckchat.impl.inputscreen.ui.view.InputScreenButtons
 import com.duckduckgo.duckchat.impl.inputscreen.ui.viewmodel.InputScreenViewModel
 import com.duckduckgo.duckchat.impl.inputscreen.ui.viewmodel.InputScreenViewModel.InputScreenViewModelFactory
 import com.duckduckgo.duckchat.impl.inputscreen.ui.viewmodel.InputScreenViewModel.InputScreenViewModelProviderFactory
@@ -112,6 +113,7 @@ class InputScreenFragment : DuckDuckGoFragment(R.layout.fragment_input_screen) {
 
     private lateinit var inputModeWidget: InputModeWidget
     private lateinit var contentSeparator: View
+    private lateinit var inputScreenButtons: InputScreenButtons
 
     private val pageChangeCallback = object : OnPageChangeCallback() {
         override fun onPageSelected(position: Int) {
@@ -147,6 +149,7 @@ class InputScreenFragment : DuckDuckGoFragment(R.layout.fragment_input_screen) {
         super.onViewCreated(view, savedInstanceState)
 
         inputModeWidget = InputModeWidget(requireContext())
+        inputScreenButtons = InputScreenButtons(requireContext())
 
         val params = requireActivity().intent.getActivityParams(InputScreenActivityParams::class.java)
         params?.query?.let { query ->
@@ -169,7 +172,9 @@ class InputScreenFragment : DuckDuckGoFragment(R.layout.fragment_input_screen) {
         if (isTopOmnibar) {
             binding.inputModeWidgetContainerTop.addView(inputModeWidget)
             binding.inputModeWidgetContainerTop.addView(contentSeparator)
+            binding.inputScreenButtonsContainer.addView(inputScreenButtons)
         } else {
+            inputModeWidget.setInputScreenButtons(inputScreenButtons)
             binding.inputModeWidgetContainerBottom.addView(inputModeWidget)
             binding.inputModeWidgetContainerBottom.addView(contentSeparator)
         }
@@ -222,7 +227,7 @@ class InputScreenFragment : DuckDuckGoFragment(R.layout.fragment_input_screen) {
                 SEARCH -> com.duckduckgo.mobile.android.R.drawable.ic_find_search_24
                 SEND -> com.duckduckgo.mobile.android.R.drawable.ic_arrow_right_24
             }
-            binding.inputScreenButtons.setSendButtonIcon(iconResource)
+            inputScreenButtons.setSendButtonIcon(iconResource)
         }.launchIn(lifecycleScope)
 
         viewModel.inputFieldState.onEach { inputBoxState ->
@@ -239,7 +244,7 @@ class InputScreenFragment : DuckDuckGoFragment(R.layout.fragment_input_screen) {
 
             binding.ddgLogo.progress = if (isSearchMode) 0f else 1f
 
-            binding.inputScreenButtons.setNewLineButtonVisible(it.newLineButtonVisible)
+            inputScreenButtons.setNewLineButtonVisible(it.newLineButtonVisible)
             contentSeparator.isVisible = it.scrollSeparatorVisible
         }.launchIn(lifecycleScope)
     }
@@ -300,7 +305,7 @@ class InputScreenFragment : DuckDuckGoFragment(R.layout.fragment_input_screen) {
             }
         }
         onSubmitMessageAvailable = { isAvailable ->
-            binding.inputScreenButtons.setSendButtonVisible(isAvailable)
+            inputScreenButtons.setSendButtonVisible(isAvailable)
         }
         onVoiceInputAllowed = { isAllowed ->
             viewModel.onVoiceInputAllowedChange(isAllowed)
@@ -344,21 +349,21 @@ class InputScreenFragment : DuckDuckGoFragment(R.layout.fragment_input_screen) {
             }
         }
         viewModel.visibilityState.onEach {
-            binding.inputScreenButtons.setVoiceButtonVisible(it.voiceInputButtonVisible)
+            inputScreenButtons.setVoiceButtonVisible(it.voiceInputButtonVisible)
         }.launchIn(lifecycleScope)
     }
 
     private fun configureInputScreenButtons() {
-        binding.inputScreenButtons.onSendClick = {
+        inputScreenButtons.onSendClick = {
             // todo remove round-tripping through the input mode widget - actions should go directly to the view model
             inputModeWidget.submitMessage()
             viewModel.onSendButtonClicked()
         }
-        binding.inputScreenButtons.onNewLineClick = {
+        inputScreenButtons.onNewLineClick = {
             inputModeWidget.printNewLine()
             pixel.fire(DuckChatPixelName.DUCK_CHAT_EXPERIMENTAL_OMNIBAR_FLOATING_RETURN_PRESSED)
         }
-        binding.inputScreenButtons.onVoiceClick = {
+        inputScreenButtons.onVoiceClick = {
             voiceSearchLauncher.launch(requireActivity())
         }
     }
