@@ -5,6 +5,7 @@ import com.duckduckgo.app.browser.api.WebViewCapabilityChecker
 import com.duckduckgo.browser.api.webviewcompat.WebViewCompatWrapper
 import com.duckduckgo.common.test.CoroutineTestRule
 import com.duckduckgo.contentscopescripts.api.contentscopeExperiments.ContentScopeExperiments
+import com.duckduckgo.js.messaging.api.AddDocumentStartScriptDelegate
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Rule
@@ -25,6 +26,7 @@ class ContentScopeScriptsAddDocumentStartJavaScriptTest {
     private val mockWebViewCompatWrapper: WebViewCompatWrapper = mock()
     private val mockWebView: WebView = mock()
     private val mockActiveContentScopeExperiments: ContentScopeExperiments = mock()
+    private val mockScriptInjectorDelegate: AddDocumentStartScriptDelegate = mock()
 
     private lateinit var testee: ContentScopeScriptsAddDocumentStartJavaScript
 
@@ -33,11 +35,8 @@ class ContentScopeScriptsAddDocumentStartJavaScriptTest {
         whenever(mockActiveContentScopeExperiments.getActiveExperiments()).thenReturn(listOf())
         testee = ContentScopeScriptsAddDocumentStartJavaScript(
             mockWebViewCompatContentScopeScripts,
-            coroutineRule.testDispatcherProvider,
-            mockWebViewCapabilityChecker,
-            mockWebViewCompatWrapper,
             mockActiveContentScopeExperiments,
-            coroutineRule.testScope,
+            mockScriptInjectorDelegate,
         )
     }
 
